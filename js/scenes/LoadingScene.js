@@ -10,12 +10,20 @@ class LoadingScene extends Phaser.Scene {
         this.bar = document.getElementById('loading-bar-fill');
         this.percent = document.getElementById('loading-percent');
         this.status = document.getElementById('loading-status');
+        this.chunkCanvas = document.getElementById('loading-chunk-map');
+        this.chunkCtx = this.chunkCanvas ? this.chunkCanvas.getContext('2d') : null;
+
+        this._initChunkMap();
 
         this.el.classList.add('visible');
         this.statusIndex = 0;
         this.statusTexts = ['世界生成中.', '世界生成中..', '世界生成中...'];
+        if (this.status) this.status.textContent = this.statusTexts[0];
+        if (this.bar) this.bar.style.width = '0%';
+        if (this.percent) this.percent.textContent = '0%';
+
         this.startTime = Date.now();
-        this.minDuration = 2500;
+        this.minDuration = 1200;
         this.loadDone = false;
         this.timerDone = false;
         this.completed = false;
@@ -41,27 +49,14 @@ class LoadingScene extends Phaser.Scene {
             { key: 'Flatscreen_TV',                file: 'Flatscreen_TV.png',                fw: 16, fh: 16 }
         ];
 
-        // 加权进度：小文件 20%，BGM 80%
-        const TOTAL_FILES = tilesetFiles.length + 4;  // tilesets + map + interactables + player + bgm
-        const BGM_INDEX = TOTAL_FILES - 1;
-        const SMALL_RATIO = 0.20;
-        let loadedCount = 0;
+        // Phaser 的 progress 事件参数即 0~1 的总进度；失败文件同样计入，不会卡住
+        // BGM(7MB) 不再阻塞加载，改为进入游戏后后台加载（见 GameScene）
         this.realProgress = 0;
-
-        const onFileDone = () => {
-            loadedCount++;
-            if (loadedCount <= BGM_INDEX) {
-                this.realProgress = (loadedCount / BGM_INDEX) * SMALL_RATIO;
-            } else {
-                this.realProgress = 1;
-            }
-        };
-
-        this.load.on('progress', onFileDone);
-        this.load.on('loaderror', onFileDone);  // 加载失败也计入进度，防止卡死
+        this.load.on('progress', (value) => { this.realProgress = value; });
 
         // 平滑动画
         this.displayProgress = 0;
+        this._renderChunkMap(0);
         this.progressTimer = this.time.addEvent({
             delay: 16,
             callback: () => this.tick(),
@@ -84,8 +79,83 @@ class LoadingScene extends Phaser.Scene {
             frameWidth: 16,
             frameHeight: 32
         });
+    }
 
-        this.load.audio('bgm', 'assets/bursanchank-pixelated-game-vibe-music-450640.mp3');
+    // 初始化 Minecraft 风格区块生成网格数据（29×29 区块，每格 4px，四周 4px 黑边 = 124×124）
+    _initChunkMap() {
+        this.chunkGridSize = 29;
+        this.chunkCellSize = 4;
+        this.chunkPad = 4;
+        const size = this.chunkGridSize;
+        const center = (size - 1) / 2; // 14
+
+        // Minecraft LevelLoadingScreen 阶段配色：未生成 → 结构灰 → 浅灰 → 生物群系绿 → 地形特征亮绿 → 完成白
+        this.chunkPalette = [
+            '#000000',
+            '#545454',
+            '#999999',
+            '#80b252',
+            '#21c600',
+            '#ffffff'
+        ];
+
+        this.chunkCells = [];
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const dx = x - center;
+                const dy = y - center;
+                const cheb = Math.max(Math.abs(dx), Math.abs(dy));
+                const euclid = Math.hypot(dx, dy);
+                const jitter = (Math.random() - 0.5) * 1.7;
+                const dist = Math.max(0, cheb * 0.82 + euclid * 0.18 + jitter);
+
+                // 最外两圈保留 MC 标志性的绿/灰边界裙边
+                let maxStage = 5;
+                if (cheb === center) {
+                    maxStage = jitter > 0 ? 1 : 2;
+                } else if (cheb === center - 1) {
+                    maxStage = jitter > 0.15 ? 3 : 4;
+                }
+
+                this.chunkCells.push({ x, y, dist, maxStage, stage: -1 });
+            }
+        }
+
+        if (this.chunkCtx && this.chunkCanvas) {
+            this.chunkCtx.imageSmoothingEnabled = false;
+            this.chunkCtx.fillStyle = '#000000';
+            this.chunkCtx.fillRect(0, 0, this.chunkCanvas.width, this.chunkCanvas.height);
+        }
+    }
+
+    _renderChunkMap(progressPct) {
+        if (!this.chunkCtx || !this.chunkCells) return;
+
+        const front = (progressPct / 100) * 17.3;
+        const pad = this.chunkPad;
+        const cell = this.chunkCellSize;
+
+        for (let i = 0; i < this.chunkCells.length; i++) {
+            const c = this.chunkCells[i];
+            const delta = front - c.dist;
+            let stage = 0;
+
+            if (progressPct > 0 && delta > 0) {
+                if (delta < 0.75) stage = 1;
+                else if (delta < 1.55) stage = 2;
+                else if (delta < 2.35) stage = 3;
+                else if (delta < 3.30) stage = 4;
+                else stage = 5;
+
+                if (stage > c.maxStage) stage = c.maxStage;
+            }
+
+            if (stage !== c.stage) {
+                c.stage = stage;
+                this.chunkCtx.fillStyle = this.chunkPalette[stage];
+                this.chunkCtx.fillRect(pad + c.x * cell, pad + c.y * cell, cell, cell);
+            }
+        }
     }
 
     create() {
@@ -114,6 +184,7 @@ class LoadingScene extends Phaser.Scene {
         const pct = Math.min(Math.round(this.displayProgress), 100);
         if (this.bar) this.bar.style.width = pct + '%';
         if (this.percent) this.percent.textContent = pct + '%';
+        this._renderChunkMap(pct >= 100 ? 100 : this.displayProgress);
 
         if (pct >= 100 && !this.completed) {
             this.completed = true;
@@ -124,6 +195,7 @@ class LoadingScene extends Phaser.Scene {
     onComplete() {
         if (this.progressTimer) this.progressTimer.remove();
         if (this.statusTimer) this.statusTimer.remove();
+        this._renderChunkMap(100);
         if (this.status) this.status.textContent = '加载完成';
 
         this.time.delayedCall(600, () => {

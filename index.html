@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zy's House</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preload" href="assets/font/PressStart2P-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/font/Pixel32_CN.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/interaction.css">
     <link rel="stylesheet" href="css/loading.css">
@@ -67,11 +70,10 @@
                 <div id="loading-screen">
                     <div class="loading-bar-wrap">
                         <span class="loading-status" id="loading-status">世界生成中.</span>
-                        <div class="loading-row">
-                            <div class="loading-bar">
-                                <div class="loading-bar-fill" id="loading-bar-fill"></div>
-                            </div>
-                            <span class="loading-percent" id="loading-percent">0%</span>
+                        <span class="loading-percent" id="loading-percent">0%</span>
+                        <canvas id="loading-chunk-map" width="124" height="124"></canvas>
+                        <div class="loading-bar">
+                            <div class="loading-bar-fill" id="loading-bar-fill"></div>
                         </div>
                     </div>
                 </div>

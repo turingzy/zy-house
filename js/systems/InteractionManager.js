@@ -30,6 +30,13 @@ class InteractionManager {
         this.dialogueTextEl = document.getElementById('dialogue-text');
         this.dialogueHintEl = document.getElementById('dialogue-hint');
 
+        // 点击对话框：跳过打字 / 下一句
+        if (this.dialogueEl) {
+            this.dialogueEl.addEventListener('click', () => {
+                if (this.dialogueActive) this.advanceDialogue();
+            });
+        }
+
         this.loadInteractables(map);
     }
 
@@ -194,33 +201,54 @@ class InteractionManager {
         this.fullText = this.currentLines[this.currentLine];
         this.dialogueTextEl.textContent = '';
         this.typewriterDone = false;
-        this.dialogueHintEl.innerHTML = 'Enter <span class="arrow">▶</span>';
+        this.dialogueHintEl.innerHTML = '';
 
         this.dialogueEl.classList.add('visible');
         this.startTypewriter();
     }
 
     startTypewriter() {
-        if (this.typewriterTimer) clearInterval(this.typewriterTimer);
+        this.stopTypewriter();
+        const chars = Array.from(this.fullText);  // 按字符而非 UTF-16 单元切分
         let i = 0;
-        this.typewriterTimer = setInterval(() => {
+        const step = () => {
             i++;
-            this.dialogueTextEl.textContent = this.fullText.substring(0, i);
-            if (i >= this.fullText.length) {
-                clearInterval(this.typewriterTimer);
+            this.dialogueTextEl.textContent = chars.slice(0, i).join('');
+            if (i >= chars.length) {
                 this.typewriterTimer = null;
-                this.typewriterDone = true;
+                this.finishTypewriter();
+                return;
             }
-        }, 35);
+            // 标点处稍作停顿，读起来更自然
+            const ch = chars[i - 1];
+            const delay = /[，,、]/.test(ch) ? 140 : /[。！？!?…；;：:]/.test(ch) ? 260 : 35;
+            this.typewriterTimer = setTimeout(step, delay);
+        };
+        if (chars.length === 0) { this.finishTypewriter(); return; }
+        this.typewriterTimer = setTimeout(step, 35);
+    }
+
+    stopTypewriter() {
+        if (this.typewriterTimer) {
+            clearTimeout(this.typewriterTimer);
+            this.typewriterTimer = null;
+        }
+    }
+
+    finishTypewriter() {
+        this.typewriterDone = true;
+        const last = this.currentLine >= this.currentLines.length - 1;
+        this.dialogueHintEl.innerHTML = last
+            ? 'Enter 关闭 <span class="arrow">■</span>'
+            : 'Enter 继续 <span class="arrow">▶</span>';
     }
 
     advanceDialogue() {
         // 打字未完成 → 立即显示全文
         if (!this.typewriterDone) {
-            if (this.typewriterTimer) clearInterval(this.typewriterTimer);
-            this.typewriterTimer = null;
+            this.stopTypewriter();
             this.dialogueTextEl.textContent = this.fullText;
-            this.typewriterDone = true;
+            this.finishTypewriter();
             return;
         }
 
@@ -234,10 +262,7 @@ class InteractionManager {
     }
 
     closeDialogue() {
-        if (this.typewriterTimer) {
-            clearInterval(this.typewriterTimer);
-            this.typewriterTimer = null;
-        }
+        this.stopTypewriter();
         if (this.dialogueEl) this.dialogueEl.classList.remove('visible');
         this.dialogueActive = false;
         this.currentLines = [];

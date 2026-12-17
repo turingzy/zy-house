@@ -177,14 +177,21 @@ class GameScene extends Phaser.Scene {
         const initVol = volumeSlider ? (parseInt(volumeSlider.value, 10) || 70) : 70;
         this.userPaused = false;
 
-        try {
-            this.bgm = this.sound.add('bgm', { loop: true, volume: initVol / 100 });
-            this.bgm.play();
-        } catch (e) {
-            console.warn('BGM play failed:', e);
-        }
-
-        if (volumeSlider) volumeSlider.disabled = false;
+        // BGM 体积较大，进入游戏后在后台加载，加载完成后再启用滑块并播放
+        this.load.audio('bgm', 'assets/bursanchank-pixelated-game-vibe-music-450640.m4a');
+        this.load.once('filecomplete-audio-bgm', () => {
+            try {
+                const vol = volumeSlider ? (parseInt(volumeSlider.value, 10) / 100) : initVol / 100;
+                this.bgm = this.sound.add('bgm', { loop: true, volume: isNaN(vol) ? 0.7 : vol });
+                if (!this.userPaused && (!volumeSlider || parseInt(volumeSlider.value, 10) > 0)) {
+                    this.bgm.play();
+                }
+            } catch (e) {
+                console.warn('BGM play failed:', e);
+            }
+            if (volumeSlider) volumeSlider.disabled = false;
+        });
+        this.load.start();
 
         // 图标点击切换播放/暂停
         const onBgmToggle = () => {
