@@ -27,7 +27,9 @@ class InteractionManager {
         this.promptEl = document.getElementById('interact-prompt');
         this.dialogueEl = document.getElementById('dialogue-box');
         this.dialogueNameEl = document.getElementById('dialogue-name');
-        this.dialogueTextEl = document.getElementById('dialogue-text');
+        this.dialogueTextEl = document.getElementById('dialogue-content') || document.getElementById('dialogue-text');
+        this.dialogueCursorEl = document.getElementById('dialogue-cursor');
+        this.dialogueProgressEl = document.getElementById('dialogue-progress');
         this.dialogueHintEl = document.getElementById('dialogue-hint');
 
         // 点击对话框：跳过打字 / 下一句
@@ -87,9 +89,11 @@ class InteractionManager {
         // 应用打开中：锁定，不处理输入
         if (this.appActive) return;
 
-        // 对话中：Enter 推进，Esc 关闭
+        // 对话中：Enter / Space / E 推进，Esc 关闭
         if (this.dialogueActive) {
-            if (Phaser.Input.Keyboard.JustDown(cursors.ENTER)) {
+            if (Phaser.Input.Keyboard.JustDown(cursors.ENTER)
+                || (cursors.SPACE && Phaser.Input.Keyboard.JustDown(cursors.SPACE))
+                || Phaser.Input.Keyboard.JustDown(cursors.E)) {
                 this.advanceDialogue();
             } else if (Phaser.Input.Keyboard.JustDown(cursors.ESC)) {
                 this.closeDialogue();
@@ -201,10 +205,45 @@ class InteractionManager {
         this.fullText = this.currentLines[this.currentLine];
         this.dialogueTextEl.textContent = '';
         this.typewriterDone = false;
-        this.dialogueHintEl.innerHTML = '';
+
+        this.renderProgress();
+        this.setHintTyping();
+        if (this.dialogueCursorEl) this.dialogueCursorEl.classList.add('active');
 
         this.dialogueEl.classList.add('visible');
         this.startTypewriter();
+    }
+
+    renderProgress() {
+        if (!this.dialogueProgressEl) return;
+        const total = this.currentLines.length;
+        const current = this.currentLine;
+        this.dialogueProgressEl.innerHTML = '';
+
+        const dots = document.createElement('span');
+        dots.className = 'dialogue-dots';
+        for (let idx = 0; idx < total; idx++) {
+            const dot = document.createElement('span');
+            dot.className = 'dialogue-dot'
+                + (idx === current ? ' active' : idx < current ? ' done' : '');
+            dots.appendChild(dot);
+        }
+
+        const num = document.createElement('span');
+        num.className = 'dialogue-page-num';
+        num.textContent = `${current + 1}/${total}`;
+
+        this.dialogueProgressEl.appendChild(dots);
+        this.dialogueProgressEl.appendChild(num);
+    }
+
+    setHintTyping() {
+        if (!this.dialogueHintEl) return;
+        this.dialogueHintEl.innerHTML =
+            '<span class="hint-skip">'
+            + '<kbd class="dialogue-key">Space</kbd>'
+            + '<span class="dialogue-action">跳过</span>'
+            + '</span>';
     }
 
     startTypewriter() {
@@ -237,10 +276,11 @@ class InteractionManager {
 
     finishTypewriter() {
         this.typewriterDone = true;
+        if (this.dialogueCursorEl) this.dialogueCursorEl.classList.remove('active');
         const last = this.currentLine >= this.currentLines.length - 1;
         this.dialogueHintEl.innerHTML = last
-            ? 'Enter 关闭 <span class="arrow">■</span>'
-            : 'Enter 继续 <span class="arrow">▶</span>';
+            ? '<span class="hint-ready"><kbd class="dialogue-key">Enter</kbd><span class="dialogue-action">关闭</span><span class="arrow arrow-end">■</span></span>'
+            : '<span class="hint-ready"><kbd class="dialogue-key">Enter</kbd><span class="dialogue-action">继续</span><span class="arrow">▼</span></span>';
     }
 
     advanceDialogue() {
@@ -263,6 +303,7 @@ class InteractionManager {
 
     closeDialogue() {
         this.stopTypewriter();
+        if (this.dialogueCursorEl) this.dialogueCursorEl.classList.remove('active');
         if (this.dialogueEl) this.dialogueEl.classList.remove('visible');
         this.dialogueActive = false;
         this.currentLines = [];

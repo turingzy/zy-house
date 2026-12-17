@@ -147,7 +147,8 @@ class GameScene extends Phaser.Scene {
             D: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
             E: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E),
             ESC: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC),
-            ENTER: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
+            ENTER: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
+            SPACE: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
         };
 
         // UI 按键元素引用

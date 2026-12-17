@@ -21,61 +21,252 @@
     to   { transform: translate(-50%, calc(-50% - 4px)); }
 }
 
-/* 视觉小说对话框 */
+/* 星露谷暖木羊皮纸风对话框 */
 #dialogue-box {
     position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(10, 10, 20, 0.92);
-    border-top: 2px solid rgba(79, 195, 247, 0.35);
-    padding: 0;
+    bottom: 14px;
+    left: 16px;
+    right: 16px;
+    height: 152px;      /* 固定高度，避免打字过程中对话框高度跳动 */
     z-index: 20;
     display: none;
-    height: 148px;      /* 固定高度，避免打字过程中对话框高度跳动 */
+    padding: 6px;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 224, 178, 0.05) 0px,
+            rgba(255, 224, 178, 0.05) 2px,
+            transparent 2px,
+            transparent 8px
+        ),
+        linear-gradient(180deg, #9B5A2C 0%, #83471F 55%, #6E3916 100%);
+    border: 3px solid #2C1508;
+    box-shadow:
+        inset 0 2px 0 #CC894C,
+        inset 2px 0 0 #B8753B,
+        inset 0 -2px 0 #54290E,
+        inset -2px 0 0 #633314,
+        0 5px 0 rgba(28, 12, 5, 0.42),
+        0 10px 22px rgba(0, 0, 0, 0.42);
     cursor: pointer;
     user-select: none;
 }
 #dialogue-box.visible {
-    display: flex;
-    flex-direction: column;
-    animation: dialogue-in 0.15s ease-out;
+    display: block;
+    animation: dialogue-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes dialogue-in {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
+/* 突出式木质名牌 */
 #dialogue-name {
-    font-family: 'PressStart2P', monospace;
+    position: absolute;
+    top: -18px;
+    left: 14px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 14px 5px 11px;
+    background: linear-gradient(180deg, #7C4421 0%, #5B2E13 100%);
+    border: 3px solid #2C1508;
+    box-shadow:
+        inset 0 2px 0 #B6723D,
+        inset 0 -2px 0 #3D1D0B,
+        0 3px 0 rgba(44, 21, 8, 0.35);
+    font-family: 'PressStart2P', 'Pixel32', monospace;
     font-size: 11px;
-    color: #4fc3f7;
-    padding: 10px 18px 0;
-    min-height: 24px;
+    line-height: 1.25;
+    letter-spacing: 0.5px;
+    color: #FFF4D6;
+    text-shadow: 1px 1px 0 #2C1508;
+    white-space: nowrap;
+}
+#dialogue-name:empty {
+    display: none;
+}
+#dialogue-name::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #F4C462;
+    box-shadow: 1px 1px 0 #3D1D0B;
+    transform: rotate(45deg);
+    flex-shrink: 0;
 }
 
+/* 羊皮纸内衬区 */
+.dialogue-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px 10px 20px;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 252, 240, 0.55) 0%, transparent 70%),
+        linear-gradient(180deg, #FDF4E0 0%, #F7E8C8 65%, #EED9B0 100%);
+    border: 2px solid #47230E;
+    box-shadow:
+        inset 0 0 0 2px #DFC08A,
+        inset 0 4px 0 rgba(255, 252, 242, 0.72),
+        inset 0 -4px 0 rgba(176, 128, 66, 0.22);
+}
+
+/* 四角像素铆钉装饰 */
+.dialogue-inner::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    pointer-events: none;
+    background:
+        linear-gradient(#C29154, #C29154) left top / 4px 4px no-repeat,
+        linear-gradient(#C29154, #C29154) right top / 4px 4px no-repeat,
+        linear-gradient(#C29154, #C29154) left bottom / 4px 4px no-repeat,
+        linear-gradient(#C29154, #C29154) right bottom / 4px 4px no-repeat;
+}
+
+/* 对话正文 */
 #dialogue-text {
     font-family: 'Pixel32', sans-serif;
     font-size: 18px;
-    color: #e8e8e8;
-    line-height: 1.6;
-    padding: 8px 18px 0;
+    color: #3E2212;
+    line-height: 1.65;
+    letter-spacing: 0.4px;
+    text-shadow: 0 1px 0 rgba(255, 252, 242, 0.65);
     flex: 1;
     overflow: hidden;
+    word-break: break-word;
 }
 
-#dialogue-hint {
+/* 闪烁像素打字光标 */
+#dialogue-cursor {
+    display: none;
+    width: 8px;
+    height: 16px;
+    margin-left: 3px;
+    vertical-align: -2px;
+    background: #B85624;
+    box-shadow: 1px 1px 0 rgba(62, 34, 18, 0.25);
+}
+#dialogue-cursor.active {
+    display: inline-block;
+    animation: cursor-blink 0.65s steps(2, start) infinite;
+}
+@keyframes cursor-blink {
+    0%, 49%  { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+/* 底部进度与操作提示栏 */
+#dialogue-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 6px;
+    min-height: 26px;
+    border-top: 1px dashed rgba(140, 88, 43, 0.25);
+}
+
+/* 页码进度指示 */
+#dialogue-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.dialogue-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.dialogue-dot {
+    width: 6px;
+    height: 6px;
+    background: #D8BA88;
+    border: 1px solid #9E7240;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+.dialogue-dot.active {
+    background: #C45322;
+    border-color: #5C260E;
+    transform: scale(1.15);
+}
+.dialogue-dot.done {
+    background: #A97946;
+    border-color: #6B421E;
+}
+.dialogue-page-num {
     font-family: 'PressStart2P', monospace;
-    font-size: 10px;
-    color: #8a8a8a;
-    text-align: right;
-    padding: 6px 18px 10px;
-    min-height: 28px;
+    font-size: 9px;
+    color: #8C6034;
+    letter-spacing: 0.5px;
+}
+
+/* 底部操作提示（中英像素字体分离） */
+#dialogue-hint {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+}
+.hint-skip,
+.hint-ready {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.hint-skip {
+    opacity: 0.6;
+}
+.dialogue-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'PressStart2P', monospace;
+    font-size: 8px;
+    line-height: 1;
+    color: #5C3216;
+    background: #F4E3C2;
+    border: 1.5px solid #8D5A2C;
+    box-shadow: 0 2px 0 #70431D;
+    padding: 3px 5px 2px;
+    transform: translateY(-1px);
+    transition: background 0.12s ease, color 0.12s ease;
+}
+#dialogue-box:hover .hint-ready .dialogue-key {
+    background: #FFF6E2;
+    color: #3E2212;
+}
+.dialogue-action {
+    font-family: 'Pixel32', sans-serif;
+    font-size: 13px;
+    line-height: 1;
+    color: #6E431F;
 }
 #dialogue-hint .arrow {
-    animation: arrow-breathe 1.2s ease-in-out infinite;
+    display: inline-block;
+    font-size: 11px;
+    line-height: 1;
+    color: #C44920;
+    animation: arrow-bounce 0.75s ease-in-out infinite;
+}
+#dialogue-hint .arrow.arrow-end {
+    font-size: 10px;
+    color: #8C5628;
+    animation: arrow-breathe 1.1s ease-in-out infinite;
+}
+@keyframes arrow-bounce {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(3px); }
 }
 @keyframes arrow-breathe {
-    0%, 100% { opacity: 0.3; }
+    0%, 100% { opacity: 0.45; }
     50%      { opacity: 1; }
 }
